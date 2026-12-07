@@ -174,9 +174,15 @@ function FLM:ImportProfessionRecipes(learnedOnly)
         self.DB.recipes = fallback and self.DB.professions[fallback].recipes or {}
     end
 
-    local importMode = learnedOnly and "recettes apprises" or "toutes les recettes"
-    self:Print(string.format("%s : %d %s importées (%d apprises, %d non apprises, %d ignorées).",
-        professionName, #imported, importMode, learnedCount, unlearnedCount, skipped))
+    local importMessage
+    if learnedOnly then
+        importMessage = string.format("%s : %d recettes apprises importées (%d ignorées).",
+            professionName, #imported, skipped)
+    else
+        importMessage = string.format("%s : %d recettes importées (%d apprises, %d non apprises, %d ignorées).",
+            professionName, #imported, learnedCount, unlearnedCount, skipped)
+    end
+    self:Print(importMessage)
     self:Refresh()
     return #imported
 end
