@@ -1,6 +1,6 @@
 local ADDON, FLM = ...
 
-FLM.VERSION = "1.1.9"
+FLM.VERSION = "1.2.0"
 FLM.DB = nil
 
 local defaults = {
