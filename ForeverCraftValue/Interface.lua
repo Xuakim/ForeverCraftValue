@@ -448,7 +448,7 @@ function FLM:ShowWindow()
         window.help:SetPoint("TOPLEFT", 16, -38)
         window.help:SetTextColor(0.78, 0.68, 0.50)
 
-        window.professionButton = MakeButton(window, "Importer recettes", 135, function()
+        window.professionButton = MakeButton(window, "Importer toutes recettes", 165, function()
             FLM:ImportProfessionRecipes()
         end)
         window.professionButton:SetPoint("TOPLEFT", 16, -58)
@@ -660,7 +660,7 @@ function FLM:RefreshWindow()
         for _, deal in ipairs(results) do
             -- Optimal (0 / orange) est le seul niveau qui garantit encore
             -- un point de compétence. Medium et Easy ne sont que des chances.
-            if tonumber(deal.relativeDifficulty) == 0 then
+            if deal.learned == true and tonumber(deal.relativeDifficulty) == 0 then
                 guaranteedResults[#guaranteedResults + 1] = deal
             end
         end
@@ -716,7 +716,7 @@ function FLM:RefreshWindow()
     window.scroll:SetVerticalScroll(0)
     window.empty:SetShown(#results == 0)
     if #results == 0 and progressionOnly then
-        window.empty:SetText("Aucune recette à gain garanti (difficulté orange / Optimal). Réimporte les recettes depuis la fenêtre du métier pour actualiser leur difficulté.")
+        window.empty:SetText("Aucune recette apprise à gain garanti (difficulté orange / Optimal). Réimporte les recettes depuis la fenêtre du métier pour actualiser leur difficulté.")
     elseif #results == 0 and query ~= "" then
         window.empty:SetText("Aucune recette ou aucun objet fabriqué ne correspond à « " .. query .. " ».")
     else
