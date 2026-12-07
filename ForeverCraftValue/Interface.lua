@@ -463,12 +463,44 @@ function FLM:ShowWindow()
         end)
         window.clearRecipesButton:SetPoint("LEFT", window.learnedRecipesButton, "RIGHT", 8, 0)
 
-        window.scanButton = MakeButton(window, "Scan ciblé", 105, function()
-            FLM:StartAuctionScan()
+        window.scanMissingButton = MakeButton(window, "Scan rapide", 82, function()
+            FLM:StartAuctionScan("missing")
         end)
-        window.scanButton:SetPoint("LEFT", window.clearRecipesButton, "RIGHT", 8, 0)
+        window.scanMissingButton:SetPoint("LEFT", window.clearRecipesButton, "RIGHT", 8, 0)
+        window.scanMissingButton:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText("Scan rapide")
+            GameTooltip:AddLine("Recherche uniquement les objets sans prix enregistré.", 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        window.scanMissingButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+        window.scanStaleButton = MakeButton(window, "Actualiser", 82, function()
+            FLM:StartAuctionScan("stale")
+        end)
+        window.scanStaleButton:SetPoint("LEFT", window.scanMissingButton, "RIGHT", 4, 0)
+        window.scanStaleButton:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText("Actualiser les prix")
+            GameTooltip:AddLine("Recherche les prix manquants ou datant d'au moins 6 heures.", 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        window.scanStaleButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+        window.scanFullButton = MakeButton(window, "Scan complet", 88, function()
+            FLM:StartAuctionScan("full")
+        end)
+        window.scanFullButton:SetPoint("LEFT", window.scanStaleButton, "RIGHT", 4, 0)
+        window.scanFullButton:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText("Scan complet des recettes")
+            GameTooltip:AddLine("Recherche tous les objets utiles aux recettes importées, même si leur prix est récent.", 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        window.scanFullButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
         window.durationLabel = MakeFont(window, 11, "Durée :")
-        window.durationLabel:SetPoint("LEFT", window.scanButton, "RIGHT", 14, 0)
+        window.durationLabel:SetPoint("LEFT", window.scanFullButton, "RIGHT", 8, 0)
         window.durationButtons = {}
         for _, hours in ipairs({2, 8, 24}) do
             local durationHours = hours
@@ -730,9 +762,15 @@ function FLM:RefreshWindow()
 
     local recipeCount = #(self.DB.recipes or {})
     local priceCount = CountEntries(self.DB.prices)
+    local scanModeLabels = {
+        missing = "rapide",
+        stale = "actualisation",
+        full = "complet",
+        targeted = "ciblé",
+    }
     local scanText = self.DB.lastScan and self.DB.lastScan > 0
         and (date("%d/%m %H:%M", self.DB.lastScan) .. " (" ..
-            (self.DB.lastScanMode == "full" and "complet" or "ciblé") .. ")") or "jamais"
+            (scanModeLabels[self.DB.lastScanMode] or "HDV") .. ")") or "jamais"
     local duration = tonumber(self.DB.ahDuration) or 8
     for hours, button in pairs(window.durationButtons or {}) do
         button:SetEnabled(hours ~= duration)
