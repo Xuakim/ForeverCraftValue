@@ -99,26 +99,35 @@ function FLM:ImportProfessionRecipes()
 
     local recipeIDs = C_TradeSkillUI.GetAllRecipeIDs() or {}
     local imported, skipped = {}, 0
+    local learnedCount, unlearnedCount = 0, 0
 
+    -- GetAllRecipeIDs renvoie déjà les recettes apprises ET non apprises.
+    -- Ne pas filtrer sur learned : cela empêchait d'importer les recettes à découvrir.
     for _, recipeID in ipairs(recipeIDs) do
         local info = C_TradeSkillUI.GetRecipeInfo(recipeID)
         local schematic = C_TradeSkillUI.GetRecipeSchematic(recipeID, false)
         local isLearned = info and (info.learned == true or info.isLearned == true)
+        local isGathering = (info and info.isGatheringRecipe == true)
+            or (Enum and Enum.TradeskillRecipeType
+                and schematic and schematic.recipeType == Enum.TradeskillRecipeType.Gathering)
 
-        if isLearned and schematic and schematic.outputItemID
-            and (not Enum or not Enum.TradeskillRecipeType
-                or schematic.recipeType ~= Enum.TradeskillRecipeType.Gathering) then
+        if schematic and schematic.outputItemID and not isGathering then
             local recipe = {
                 recipeID = recipeID,
-                name = info.name or schematic.name or ("Recette " .. recipeID),
+                name = (info and info.name) or schematic.name or ("Recette " .. recipeID),
                 outputItemID = schematic.outputItemID,
                 outputCount = math.max(1, tonumber(schematic.quantityMin) or 1),
-                learned = true,
-                -- Données de progression fournies par l'API du métier au moment de l'import.
-                canSkillUp = info.canSkillUp,
-                relativeDifficulty = info.relativeDifficulty,
+                learned = isLearned == true,
+                -- La progression n'est exploitable que pour les recettes apprises.
+                canSkillUp = info and info.canSkillUp,
+                relativeDifficulty = info and info.relativeDifficulty,
                 reagents = {},
             }
+            if recipe.learned then
+                learnedCount = learnedCount + 1
+            else
+                unlearnedCount = unlearnedCount + 1
+            end
 
             for _, slot in ipairs(schematic.reagentSlotSchematics or {}) do
                 local choices = {}
@@ -164,8 +173,8 @@ function FLM:ImportProfessionRecipes()
         self.DB.recipes = fallback and self.DB.professions[fallback].recipes or {}
     end
 
-    self:Print(string.format("%s : %d recettes apprises importées (%d ignorées).",
-        professionName, #imported, skipped))
+    self:Print(string.format("%s : %d recettes importées (%d apprises, %d non apprises, %d ignorées).",
+        professionName, #imported, learnedCount, unlearnedCount, skipped))
     self:Refresh()
     return #imported
 end
