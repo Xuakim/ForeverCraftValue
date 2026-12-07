@@ -83,7 +83,7 @@ function FLM:SetActiveProfession(name)
     return true
 end
 
-function FLM:ImportProfessionRecipes()
+function FLM:ImportProfessionRecipes(learnedOnly)
     if not C_TradeSkillUI or not C_TradeSkillUI.GetAllRecipeIDs
         or not C_TradeSkillUI.GetBaseProfessionInfo then
         self:Print("API des métiers indisponible sur ce client.")
@@ -111,7 +111,8 @@ function FLM:ImportProfessionRecipes()
             or (Enum and Enum.TradeskillRecipeType
                 and schematic and schematic.recipeType == Enum.TradeskillRecipeType.Gathering)
 
-        if schematic and schematic.outputItemID and not isGathering then
+        if schematic and schematic.outputItemID and not isGathering
+            and (not learnedOnly or isLearned == true) then
             local recipe = {
                 recipeID = recipeID,
                 name = (info and info.name) or schematic.name or ("Recette " .. recipeID),
@@ -173,8 +174,9 @@ function FLM:ImportProfessionRecipes()
         self.DB.recipes = fallback and self.DB.professions[fallback].recipes or {}
     end
 
-    self:Print(string.format("%s : %d recettes importées (%d apprises, %d non apprises, %d ignorées).",
-        professionName, #imported, learnedCount, unlearnedCount, skipped))
+    local importMode = learnedOnly and "recettes apprises" or "toutes les recettes"
+    self:Print(string.format("%s : %d %s importées (%d apprises, %d non apprises, %d ignorées).",
+        professionName, #imported, importMode, learnedCount, unlearnedCount, skipped))
     self:Refresh()
     return #imported
 end
