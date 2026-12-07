@@ -104,7 +104,7 @@ eventFrame:SetScript("OnEvent", function(_, event, payload)
         targetedCompleted = targetedCompleted + 1
         targetedNextQueryAt = GetTime() + TARGET_QUERY_INTERVAL
         if targetedCompleted % 20 == 0 or targetedCompleted == targetedTotal then
-            FLM:Print(string.format("Scan ciblé : %d/%d objets interrogés.", targetedCompleted, targetedTotal))
+            FLM:Print(string.format("Scan HDV : %d/%d objets interrogés.", targetedCompleted, targetedTotal))
         end
     end
 end)
