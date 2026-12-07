@@ -3,7 +3,9 @@ local scannerFrame = CreateFrame("Frame")
 local targetedQueue, targetedIndex = nil, 0
 local targetedPendingItemID, targetedDeadline, targetedNextQueryAt
 local targetedCompleted, targetedTotal = 0, 0
+local targetedQueueMode = nil
 local TARGET_QUERY_INTERVAL, TARGET_QUERY_TIMEOUT = 0.70, 5
+local STALE_PRICE_AGE = 6 * 60 * 60
 
 local function CaptureItemSearch(itemKey)
     if not itemKey or not itemKey.itemID or not C_AuctionHouse then return end
@@ -36,10 +38,17 @@ local function FinishTargetedScan()
     targetedQueue, targetedPendingItemID = nil, nil
     targetedIndex, targetedCompleted, targetedTotal = 0, 0, 0
     FLM.DB.lastScan = time()
-    FLM.DB.lastScanMode = "targeted"
-    FLM.DB.lastTargetedScan = FLM.DB.lastScan
+    local mode = targetedQueueMode or "missing"
+    targetedQueueMode = nil
+    FLM.DB.lastScanMode = mode
     FLM.DB.lastScanCount = completed
-    FLM:Print(string.format("Scan ciblé terminé : %d/%d recherches effectuées.", completed, total))
+    local labels = {
+        missing = "rapide (prix manquants)",
+        stale = "actualisation (prix absents ou vieux)",
+        full = "complet (tous les objets utiles)",
+    }
+    FLM:Print(string.format("Scan %s terminé : %d/%d recherches effectuées.",
+        labels[mode] or "HDV", completed, total))
     FLM:Refresh()
 end
 
@@ -100,7 +109,12 @@ eventFrame:SetScript("OnEvent", function(_, event, payload)
     end
 end)
 
-function FLM:StartAuctionScan()
+function FLM:StartAuctionScan(mode)
+    mode = mode or "missing"
+    if mode ~= "missing" and mode ~= "stale" and mode ~= "full" then
+        self:Print("Mode de scan inconnu.")
+        return false
+    end
     if not C_AuctionHouse or not AuctionHouseFrame or not AuctionHouseFrame:IsShown() then
         self:Print("Ouvre l'hôtel des ventes avant de lancer le scan.") return false
     end
@@ -112,16 +126,38 @@ function FLM:StartAuctionScan()
         end
         local wanted = self:BuildRelevantItemIDs()
         local queue = {}
+        local now = time()
         for itemID in pairs(wanted or {}) do
             itemID = tonumber(itemID)
-            if itemID and itemID > 0 then queue[#queue + 1] = itemID end
+            if itemID and itemID > 0 then
+                local price = tonumber(self.DB.prices and self.DB.prices[itemID])
+                local updated = tonumber(self.DB.priceUpdated and self.DB.priceUpdated[itemID]) or 0
+                local missing = not price or price <= 0
+                local stale = missing or updated <= 0 or (now - updated) >= STALE_PRICE_AGE
+                if mode == "full" or (mode == "missing" and missing)
+                    or (mode == "stale" and stale) then
+                    queue[#queue + 1] = itemID
+                end
+            end
         end
         table.sort(queue)
-        if #queue == 0 then self:Print("Aucun objet nécessaire : importe d'abord les recettes.") return false end
+        if #queue == 0 then
+            self:Print(mode == "missing" and "Aucun prix manquant : rien à scanner."
+                or "Aucun objet à actualiser pour ce mode.")
+            return false
+        end
         targetedQueue = queue
+        targetedQueueMode = mode
         targetedIndex, targetedCompleted, targetedTotal = 1, 0, #queue
         targetedPendingItemID = nil
         targetedNextQueryAt = GetTime()
-        self:Print(string.format("Scan ciblé lancé : %d objets nécessaires aux recettes importées. Seuls ces objets sont recherchés.", #queue))
+        local descriptions = {
+            missing = "prix manquants uniquement",
+            stale = "prix absents ou datant d'au moins 6 heures",
+            full = "tous les objets utiles aux recettes importées",
+        }
+        self:Print(string.format("Scan %s lancé : %d objets (%s).",
+            mode == "full" and "complet" or (mode == "stale" and "actualisation" or "rapide"),
+            #queue, descriptions[mode]))
         return true
 end
