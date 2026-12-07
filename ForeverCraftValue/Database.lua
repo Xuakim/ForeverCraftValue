@@ -9,7 +9,7 @@ local function GetMarketPrice(values)
 end
 
 -- Met à jour le prix d'un objet à partir des annonces réellement consultées.
-function FLM:UpdatePriceFromListings(itemID, unitPrices)
+function FLM:UpdatePriceFromListings(itemID, unitPrices, suppressRefresh)
     itemID = tonumber(itemID)
     if not itemID or itemID <= 0 or type(unitPrices) ~= "table" or #unitPrices < 1 then
         return false
@@ -60,6 +60,6 @@ function FLM:UpdatePriceFromListings(itemID, unitPrices)
 
     self.DB.prices[itemID] = reference
     self.DB.priceUpdated[itemID] = now
-    self:Refresh()
+    if not suppressRefresh then self:Refresh() end
     return true
 end
