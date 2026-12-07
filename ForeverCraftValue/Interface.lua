@@ -487,14 +487,15 @@ function FLM:ShowWindow()
         end)
         window.scanStaleButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-        window.scanFullButton = MakeButton(window, "Scan complet", 88, function()
-            FLM:StartAuctionScan("full")
+        window.scanFullButton = MakeButton(window, "HDV entier", 88, function()
+            FLM:StartAuctionScan("all")
         end)
         window.scanFullButton:SetPoint("LEFT", window.scanStaleButton, "RIGHT", 4, 0)
         window.scanFullButton:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText("Scan complet des recettes")
-            GameTooltip:AddLine("Recherche tous les objets utiles aux recettes importées, même si leur prix est récent.", 1, 1, 1, true)
+            GameTooltip:SetText("Scanner tout l'hôtel des ventes")
+            GameTooltip:AddLine("Récupère les annonces de tout l'HDV, sans dépendre des recettes importées.", 1, 1, 1, true)
+            GameTooltip:AddLine("Le serveur peut limiter la réplication à une fois toutes les 15 minutes par compte.", 1, 0.82, 0.45, true)
             GameTooltip:Show()
         end)
         window.scanFullButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -765,7 +766,8 @@ function FLM:RefreshWindow()
     local scanModeLabels = {
         missing = "rapide",
         stale = "actualisation",
-        full = "complet",
+        full = "complet recettes",
+        all = "HDV entier",
         targeted = "ciblé",
     }
     local scanText = self.DB.lastScan and self.DB.lastScan > 0
