@@ -204,9 +204,15 @@ function FLM:CalculateDeals()
             local depositRate = duration == 2 and 0.05 or (duration == 24 and 0.60 or 0.20)
             local vendorPrice
             if GetItemInfo then
+                -- GetItemInfo fournit le prix de vente statique des données d'objet.
+                -- L'appel déclenche aussi le chargement des infos si elles ne sont pas en cache.
                 local _, _, _, _, _, _, _, _, _, _, sellPrice = GetItemInfo(outputID)
                 vendorPrice = tonumber(sellPrice)
+                if not vendorPrice or vendorPrice <= 0 then vendorPrice = nil end
             end
+            local vendorTotalValue = vendorPrice and (vendorPrice * outputCount) or nil
+            local vendorProfit = (complete and vendorTotalValue ~= nil)
+                and (vendorTotalValue - totalCost) or nil
             local depositCost
             if vendorPrice then
                 depositCost = math.max(1, math.floor(vendorPrice * depositRate * outputCount))
@@ -230,6 +236,9 @@ function FLM:CalculateDeals()
                 netSale = netSale,
                 commission = commission,
                 depositCost = depositCost,
+                vendorUnitPrice = vendorPrice,
+                vendorTotalValue = vendorTotalValue,
+                vendorProfit = vendorProfit,
                 auctionDuration = duration,
                 profit = profit,
                 margin = profit and totalCost > 0 and (profit / totalCost) * 100 or nil,
