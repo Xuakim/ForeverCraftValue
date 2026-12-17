@@ -202,6 +202,8 @@ function FLM:CalculateDeals()
 
             local duration = tonumber(self.DB.ahDuration) or 8
             local depositRate = duration == 2 and 0.05 or (duration == 24 and 0.60 or 0.20)
+            -- Lecture passive du prix de vente marchand depuis les données de l'objet.
+            -- Aucun événement ni rafraîchissement automatique n'est déclenché.
             local vendorPrice
             if GetItemInfo then
                 local _, _, _, _, _, _, _, _, _, _, sellPrice = GetItemInfo(outputID)
@@ -220,6 +222,7 @@ function FLM:CalculateDeals()
                 name = recipe.name or ("Recette " .. tostring(recipe.recipeID)),
                 outputItemID = outputID,
                 outputCount = outputCount,
+                vendorPrice = vendorPrice,
                 salePriceUpdated = self.DB.priceUpdated and self.DB.priceUpdated[outputID],
                 materialCost = complete and totalCost or nil,
                 materialDetails = materialDetails,
