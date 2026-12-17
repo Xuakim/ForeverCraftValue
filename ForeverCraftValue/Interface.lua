@@ -296,8 +296,18 @@ local function ShowRecipeDetails(deal)
     end
 
     detailWindow.title:SetText(deal.name or "Détail des composants")
-    detailWindow.summary:SetText("Coût total des composants : " ..
-        (deal.materialCost and FLM:FormatMoneyIcons(deal.materialCost) or "incomplet"))
+    local summaryLines = {
+        "Coût total des composants : " ..
+            (deal.materialCost and FLM:FormatMoneyIcons(deal.materialCost) or "incomplet"),
+        "Valeur marchand (" .. tostring(deal.outputCount or 1) .. " produit(s)) : " ..
+            (deal.vendorTotalValue and FLM:FormatMoneyIcons(deal.vendorTotalValue)
+                or (deal.vendorUnitPrice == nil and "indisponible / non vendable" or "—")),
+        "Différence marchand - craft : " ..
+            (deal.vendorProfit and ((deal.vendorProfit >= 0 and "+" or "-") ..
+                FLM:FormatMoneyIcons(math.abs(deal.vendorProfit))) or "—"),
+    }
+    detailWindow.summary:SetText(table.concat(summaryLines, "\\n"))
+    detailWindow.summary:SetHeight(42)
     detailWindow.outputItemID = tonumber(deal.outputItemID)
     detailWindow.outputItemName = deal.name or ("Objet " .. tostring(deal.outputItemID or ""))
     detailWindow.outputHistoryButton:SetEnabled(detailWindow.outputItemID ~= nil)
@@ -716,12 +726,9 @@ function FLM:RefreshWindow()
         row.recipeID = deal.recipeID
         row.deal = deal
         row.name:SetText(deal.name or ("Recette " .. tostring(deal.recipeID or "?")))
-        if deal.pricesComplete then
-            row.age:SetText("Prix de vente : " .. self:FormatPriceAge(deal.salePriceUpdated))
-        else
-            local missing = (deal.missingMaterials or 0) + (deal.netSale and 0 or 1)
-            row.age:SetText("Prix manquants : " .. missing .. " élément(s)")
-        end
+        row.age:SetText("Valeur marchand : " ..
+            (deal.vendorTotalValue and self:FormatMoneyIcons(deal.vendorTotalValue)
+                or (deal.vendorUnitPrice == nil and "indisponible / non vendable" or "—")))
         row.cost:SetText(deal.materialCost and self:FormatMoneyIcons(deal.materialCost) or "—")
         row.sale:SetText(deal.netSale and self:FormatMoneyIcons(deal.netSale) or "—")
         row.deposit:SetText(deal.depositCost and self:FormatMoneyIcons(deal.depositCost) or "—")
