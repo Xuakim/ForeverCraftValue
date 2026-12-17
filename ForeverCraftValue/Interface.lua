@@ -399,7 +399,11 @@ local function CreateResultRow(parent, index)
         GameTooltip:Show()
     end)
     row.nameButton:SetScript("OnLeave", function()
-        row.name:SetTextColor(0.94, 0.88, 0.75)
+        if row.vendorCheaperThanCraft then
+            row.name:SetTextColor(0.25, 1, 0.25)
+        else
+            row.name:SetTextColor(0.94, 0.88, 0.75)
+        end
         GameTooltip:Hide()
     end)
 
@@ -728,6 +732,15 @@ function FLM:RefreshWindow()
         row.recipeID = deal.recipeID
         row.deal = deal
         row.name:SetText(deal.name or ("Recette " .. tostring(deal.recipeID or "?")))
+        local vendorTotal = tonumber(deal.vendorPrice) and
+            (tonumber(deal.vendorPrice) * math.max(1, tonumber(deal.outputCount) or 1)) or nil
+        row.vendorCheaperThanCraft = vendorTotal ~= nil and
+            tonumber(deal.materialCost) ~= nil and vendorTotal < tonumber(deal.materialCost)
+        if row.vendorCheaperThanCraft then
+            row.name:SetTextColor(0.25, 1, 0.25)
+        else
+            row.name:SetTextColor(0.94, 0.88, 0.75)
+        end
         if deal.pricesComplete then
             row.age:SetText("Prix de vente : " .. self:FormatPriceAge(deal.salePriceUpdated))
         else
