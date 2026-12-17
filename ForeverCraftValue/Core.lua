@@ -133,9 +133,6 @@ frame:SetScript("OnEvent", function(_, event, ...)
     end
     local name = ...
     if event == "ADDON_LOADED" and name == ADDON then
-        return
-    end
-    if event == "ADDON_LOADED" and name == ADDON then
         ForeverLeatherMasterDB = ForeverLeatherMasterDB or {}
         CopyDefaults(ForeverLeatherMasterDB, defaults)
         FLM.DB = ForeverLeatherMasterDB
