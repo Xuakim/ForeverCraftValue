@@ -285,7 +285,7 @@ local function ShowRecipeDetails(deal)
         detailWindow.outputHistoryButton:SetPoint("TOPRIGHT", detailWindow, "TOPRIGHT", -18, -32)
 
         detailWindow.scroll = CreateFrame("ScrollFrame", "FCVRecipeDetailsScroll", detailWindow, "UIPanelScrollFrameTemplate")
-        detailWindow.scroll:SetPoint("TOPLEFT", 14, -62)
+        detailWindow.scroll:SetPoint("TOPLEFT", 14, -78)
         detailWindow.scroll:SetPoint("BOTTOMRIGHT", -32, 14)
         detailWindow.scroll:SetClipsChildren(true)
         detailWindow.child = CreateFrame("Frame", nil, detailWindow.scroll)
@@ -299,15 +299,17 @@ local function ShowRecipeDetails(deal)
     local summaryLines = {
         "Coût total des composants : " ..
             (deal.materialCost and FLM:FormatMoneyIcons(deal.materialCost) or "incomplet"),
+        "Prix marchand unitaire : " ..
+            (deal.vendorUnitPrice and FLM:FormatMoneyIcons(deal.vendorUnitPrice)
+                or "indisponible / non vendable"),
         "Valeur marchand (" .. tostring(deal.outputCount or 1) .. " produit(s)) : " ..
-            (deal.vendorTotalValue and FLM:FormatMoneyIcons(deal.vendorTotalValue)
-                or (deal.vendorUnitPrice == nil and "indisponible / non vendable" or "—")),
+            (deal.vendorTotalValue and FLM:FormatMoneyIcons(deal.vendorTotalValue) or "—"),
         "Différence marchand - craft : " ..
             (deal.vendorProfit and ((deal.vendorProfit >= 0 and "+" or "-") ..
                 FLM:FormatMoneyIcons(math.abs(deal.vendorProfit))) or "—"),
     }
-    detailWindow.summary:SetText(table.concat(summaryLines, "\\n"))
-    detailWindow.summary:SetHeight(42)
+    detailWindow.summary:SetText(table.concat(summaryLines, "\n"))
+    detailWindow.summary:SetHeight(56)
     detailWindow.outputItemID = tonumber(deal.outputItemID)
     detailWindow.outputItemName = deal.name or ("Objet " .. tostring(deal.outputItemID or ""))
     detailWindow.outputHistoryButton:SetEnabled(detailWindow.outputItemID ~= nil)
