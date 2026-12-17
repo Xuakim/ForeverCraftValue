@@ -277,6 +277,11 @@ local function ShowRecipeDetails(deal)
         detailWindow.summary:SetPoint("TOPLEFT", 16, -34)
         detailWindow.summary:SetWidth(420)
         detailWindow.summary:SetJustifyH("LEFT")
+        detailWindow.vendorValue = MakeFont(detailWindow, 11, "")
+        detailWindow.vendorValue:SetPoint("TOPLEFT", 16, -49)
+        detailWindow.vendorValue:SetWidth(420)
+        detailWindow.vendorValue:SetJustifyH("LEFT")
+        detailWindow.vendorValue:SetTextColor(0.95, 0.82, 0.48)
         detailWindow.outputHistoryButton = MakeButton(detailWindow, "Courbe objet", 88, function()
             if detailWindow.outputItemID then
                 ShowPriceHistory(detailWindow.outputItemID, detailWindow.outputItemName, 90)
@@ -285,7 +290,7 @@ local function ShowRecipeDetails(deal)
         detailWindow.outputHistoryButton:SetPoint("TOPRIGHT", detailWindow, "TOPRIGHT", -18, -32)
 
         detailWindow.scroll = CreateFrame("ScrollFrame", "FCVRecipeDetailsScroll", detailWindow, "UIPanelScrollFrameTemplate")
-        detailWindow.scroll:SetPoint("TOPLEFT", 14, -62)
+        detailWindow.scroll:SetPoint("TOPLEFT", 14, -68)
         detailWindow.scroll:SetPoint("BOTTOMRIGHT", -32, 14)
         detailWindow.scroll:SetClipsChildren(true)
         detailWindow.child = CreateFrame("Frame", nil, detailWindow.scroll)
@@ -298,6 +303,13 @@ local function ShowRecipeDetails(deal)
     detailWindow.title:SetText(deal.name or "Détail des composants")
     detailWindow.summary:SetText("Coût total des composants : " ..
         (deal.materialCost and FLM:FormatMoneyIcons(deal.materialCost) or "incomplet"))
+    if tonumber(deal.vendorPrice) and deal.vendorPrice > 0 then
+        detailWindow.vendorValue:SetText("Prix marchand unitaire : " .. FLM:FormatMoneyIcons(deal.vendorPrice))
+    elseif deal.vendorPrice == 0 then
+        detailWindow.vendorValue:SetText("Prix marchand : aucune valeur de vente")
+    else
+        detailWindow.vendorValue:SetText("Prix marchand : indisponible (données de l'objet non chargées)")
+    end
     detailWindow.outputItemID = tonumber(deal.outputItemID)
     detailWindow.outputItemName = deal.name or ("Objet " .. tostring(deal.outputItemID or ""))
     detailWindow.outputHistoryButton:SetEnabled(detailWindow.outputItemID ~= nil)
