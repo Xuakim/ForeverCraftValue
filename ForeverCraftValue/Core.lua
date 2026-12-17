@@ -1,6 +1,6 @@
 local ADDON, FLM = ...
 
-FLM.VERSION = "1.3.1"
+FLM.VERSION = "1.3.0"
 FLM.DB = nil
 
 local defaults = {
@@ -124,14 +124,7 @@ SlashCmdList["FOREVERCRAFTVALUE"] = HandleSlash
 
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("ADDON_LOADED")
-frame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-frame:SetScript("OnEvent", function(_, event, ...)
-    if event == "GET_ITEM_INFO_RECEIVED" then
-        local itemID, success = ...
-        if success and FLM.DB then FLM:Refresh() end
-        return
-    end
-    local name = ...
+frame:SetScript("OnEvent", function(_, event, name)
     if event == "ADDON_LOADED" and name == ADDON then
         ForeverLeatherMasterDB = ForeverLeatherMasterDB or {}
         CopyDefaults(ForeverLeatherMasterDB, defaults)
