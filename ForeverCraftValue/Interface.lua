@@ -5,6 +5,7 @@ local rows = {}
 local professionTabs = {}
 local sortDescending = true
 local progressionOnly = false
+local vendorValueOnly = false
 local ROW_HEIGHT = 32
 local PROFESSION_ICONS = {
     {"travail du cuir", "ui_profession_leatherworking"},
@@ -399,10 +400,10 @@ local function CreateResultRow(parent, index)
         GameTooltip:Show()
     end)
     row.nameButton:SetScript("OnLeave", function()
-        if row.vendorCheaperThanCraft then
+        if row.vendorAtLeastCraftOrUnknown then
             row.name:SetTextColor(0.25, 1, 0.25)
         else
-            row.name:SetTextColor(0.94, 0.88, 0.75)
+            row.name:SetTextColor(1, 1, 1)
         end
         GameTooltip:Hide()
     end)
@@ -564,6 +565,21 @@ function FLM:ShowWindow()
         end)
         window.progressionButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
+        window.vendorValueButton = MakeButton(window, "Valeur marchand : OFF", 150, function()
+            vendorValueOnly = not vendorValueOnly
+            window.vendorValueButton:SetText(vendorValueOnly and "Valeur marchand : ON" or "Valeur marchand : OFF")
+            FLM:RefreshWindow()
+        end)
+        window.vendorValueButton:SetPoint("LEFT", window.progressionButton, "RIGHT", 8, 0)
+        window.vendorValueButton:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText("Filtrer selon la valeur marchande")
+            GameTooltip:AddLine("Conserve les objets dont la valeur marchande totale est supérieure ou égale au coût de fabrication.", 1, 1, 1, true)
+            GameTooltip:AddLine("Les objets dont le prix marchand ou le coût est indisponible sont également conservés.", 1, 0.82, 0.45, true)
+            GameTooltip:Show()
+        end)
+        window.vendorValueButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
         window.status = MakeFont(window, 10, "")
         window.status:SetPoint("BOTTOMLEFT", 16, 13)
         window.status:SetWidth(850)
@@ -709,6 +725,18 @@ function FLM:RefreshWindow()
         end
         results = filtered
     end
+    if vendorValueOnly then
+        local vendorResults = {}
+        for _, deal in ipairs(results) do
+            local vendorTotal = tonumber(deal.vendorPrice) and
+                (tonumber(deal.vendorPrice) * math.max(1, tonumber(deal.outputCount) or 1)) or nil
+            local materialCost = tonumber(deal.materialCost)
+            if vendorTotal == nil or materialCost == nil or vendorTotal >= materialCost then
+                vendorResults[#vendorResults + 1] = deal
+            end
+        end
+        results = vendorResults
+    end
     if progressionOnly then
         local guaranteedResults = {}
         for _, deal in ipairs(results) do
@@ -734,12 +762,12 @@ function FLM:RefreshWindow()
         row.name:SetText(deal.name or ("Recette " .. tostring(deal.recipeID or "?")))
         local vendorTotal = tonumber(deal.vendorPrice) and
             (tonumber(deal.vendorPrice) * math.max(1, tonumber(deal.outputCount) or 1)) or nil
-        row.vendorCheaperThanCraft = vendorTotal ~= nil and
-            tonumber(deal.materialCost) ~= nil and vendorTotal < tonumber(deal.materialCost)
-        if row.vendorCheaperThanCraft then
+        local materialCost = tonumber(deal.materialCost)
+        row.vendorAtLeastCraftOrUnknown = vendorTotal == nil or materialCost == nil or vendorTotal >= materialCost
+        if row.vendorAtLeastCraftOrUnknown then
             row.name:SetTextColor(0.25, 1, 0.25)
         else
-            row.name:SetTextColor(0.94, 0.88, 0.75)
+            row.name:SetTextColor(1, 1, 1)
         end
         if deal.pricesComplete then
             row.age:SetText("Prix de vente : " .. self:FormatPriceAge(deal.salePriceUpdated))
@@ -778,7 +806,9 @@ function FLM:RefreshWindow()
     window.scrollChild:SetHeight(math.max(1, #results * ROW_HEIGHT))
     window.scroll:SetVerticalScroll(0)
     window.empty:SetShown(#results == 0)
-    if #results == 0 and progressionOnly then
+    if #results == 0 and vendorValueOnly then
+        window.empty:SetText("Aucun objet ne correspond au filtre de valeur marchande.")
+    elseif #results == 0 and progressionOnly then
         window.empty:SetText("Aucune recette apprise à gain garanti (difficulté orange / Optimal). Réimporte les recettes depuis la fenêtre du métier pour actualiser leur difficulté.")
     elseif #results == 0 and query ~= "" then
         window.empty:SetText("Aucune recette ou aucun objet fabriqué ne correspond à « " .. query .. " ».")
